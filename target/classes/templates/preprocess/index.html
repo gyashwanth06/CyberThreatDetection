@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Event Profiling')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('preprocess')}"></aside>
+    <main class="main">
+        <header th:replace="~{fragments/layout :: topbar('Event Profiling & Preprocessing', 'Module 2 · Convert raw logs into structured, normalised ANN input')}"></header>
+        <div class="content">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+            <div class="card-x mb-3">
+                <div class="card-body">
+                    <div class="flow">
+                        <div class="step"><i class="bi bi-file-earmark-text"></i><div class="t">Raw Log</div><div class="d">192.168.1.5,TCP,450,20</div></div>
+                        <div class="arrow"><i class="bi bi-chevron-right"></i></div>
+                        <div class="step"><i class="bi bi-person-badge"></i><div class="t">Event Profile</div><div class="d">IP · Protocol · Size · Duration</div></div>
+                        <div class="arrow"><i class="bi bi-chevron-right"></i></div>
+                        <div class="step"><i class="bi bi-eraser"></i><div class="t">Cleaning</div><div class="d">duplicates · missing values</div></div>
+                        <div class="arrow"><i class="bi bi-chevron-right"></i></div>
+                        <div class="step"><i class="bi bi-123"></i><div class="t">Encoding</div><div class="d">one-hot protocol / port</div></div>
+                        <div class="arrow"><i class="bi bi-chevron-right"></i></div>
+                        <div class="step"><i class="bi bi-rulers"></i><div class="t">Standardisation</div><div class="d">z = (x − μ) / σ</div></div>
+                        <div class="arrow"><i class="bi bi-chevron-right"></i></div>
+                        <div class="step"><i class="bi bi-diagram-3"></i><div class="t">ANN Input</div><div class="d">24 features</div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-x">
+                <div class="card-head"><i class="bi bi-funnel-fill text-primary"></i><h5>Select a log file to profile</h5></div>
+                <div class="table-responsive">
+                    <table class="table table-x">
+                        <thead><tr><th>File</th><th>Valid records</th><th>Invalid</th><th>Uploaded</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:each="f : ${files}">
+                            <td class="fw-semibold" th:text="${f.originalName}"></td>
+                            <td th:text="${f.validRecords}"></td>
+                            <td th:text="${f.invalidRecords}"></td>
+                            <td class="text-muted" th:text="${#temporals.format(f.uploadedAt, 'dd MMM yyyy, HH:mm')}"></td>
+                            <td class="text-end"><a th:href="@{/preprocess/{id}(id=${f.id})}" class="btn btn-sm btn-primary"><i class="bi bi-play-fill"></i> Run preprocessing</a></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                    <div class="empty" th:if="${#lists.isEmpty(files)}"><i class="bi bi-folder-x"></i>Upload a log file first.</div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

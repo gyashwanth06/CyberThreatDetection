@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' | CyberShield ANN'">CyberShield ANN</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+
+<body>
+
+<aside th:fragment="sidebar(active)" class="sidebar" id="sidebar">
+    <div class="brand">
+        <div class="brand-logo"><i class="bi bi-shield-lock-fill"></i></div>
+        <div>
+            <div class="brand-title">CyberShield ANN</div>
+            <div class="brand-sub">THREAT DETECTION SYSTEM</div>
+        </div>
+    </div>
+
+    <div class="nav-section">Overview</div>
+    <ul class="side-nav">
+        <li><a th:href="@{/dashboard}" th:classappend="${active == 'dashboard'} ? 'active'"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a></li>
+    </ul>
+
+    <div class="nav-section">Log Management</div>
+    <ul class="side-nav">
+        <li><a th:href="@{/logs/upload}" th:classappend="${active == 'upload'} ? 'active'"><i class="bi bi-cloud-arrow-up-fill"></i> Upload Log</a></li>
+        <li><a th:href="@{/logs}" th:classappend="${active == 'logs'} ? 'active'"><i class="bi bi-folder2-open"></i> Log Files</a></li>
+        <li><a th:href="@{/preprocess}" th:classappend="${active == 'preprocess'} ? 'active'"><i class="bi bi-funnel-fill"></i> Event Profiling</a></li>
+    </ul>
+
+    <div class="nav-section">Detection</div>
+    <ul class="side-nav">
+        <li><a th:href="@{/model}" th:classappend="${active == 'model'} ? 'active'"><i class="bi bi-diagram-3-fill"></i> ANN Model</a></li>
+        <li><a th:href="@{/detect}" th:classappend="${active == 'detect'} ? 'active'"><i class="bi bi-radar"></i> Threat Detection</a></li>
+        <li><a th:href="@{/detect/live}" th:classappend="${active == 'live'} ? 'active'"><i class="bi bi-lightning-charge-fill"></i> Live Check</a></li>
+    </ul>
+
+    <div class="nav-section">Response</div>
+    <ul class="side-nav">
+        <li><a th:href="@{/alerts}" th:classappend="${active == 'alerts'} ? 'active'"><i class="bi bi-bell-fill"></i> Alerts
+            <span class="badge rounded-pill text-bg-danger" th:if="${openAlerts != null and openAlerts > 0}" th:text="${openAlerts}">0</span></a></li>
+        <li><a th:href="@{/reports}" th:classappend="${active == 'reports'} ? 'active'"><i class="bi bi-file-earmark-bar-graph-fill"></i> Reports</a></li>
+        <li><a th:href="@{/about}" th:classappend="${active == 'about'} ? 'active'"><i class="bi bi-info-circle-fill"></i> About Project</a></li>
+    </ul>
+
+    <div class="sidebar-footer">
+        <div class="model-chip" th:if="${activeModel != null}">
+            <div><span class="dot"></span><b th:text="${activeModel.name}">ANN-1</b> active</div>
+            <div class="mt-1" style="font-size:11px;color:#94a3b8">
+                Accuracy <span th:text="${#numbers.formatDecimal(activeModel.accuracy * 100, 1, 1)} + '%'">97%</span>
+                · AUC <span th:text="${#numbers.formatDecimal(activeModel.auc, 1, 3)}">0.98</span>
+            </div>
+        </div>
+        <div class="model-chip" th:if="${activeModel == null}"><i class="bi bi-exclamation-triangle text-warning"></i> No model trained</div>
+    </div>
+</aside>
+
+<header th:fragment="topbar(title, subtitle)" class="topbar">
+    <button class="icon-btn menu-toggle" type="button" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="bi bi-list"></i></button>
+    <div>
+        <h1 th:text="${title}">Title</h1>
+        <div class="subtitle" th:text="${subtitle}">Subtitle</div>
+    </div>
+    <div class="actions">
+        <a class="icon-btn" th:href="@{/alerts(filter='open')}" title="Open alerts">
+            <i class="bi bi-bell"></i>
+            <span class="count" th:if="${openAlerts != null and openAlerts > 0}" th:text="${openAlerts > 99 ? '99+' : openAlerts}">3</span>
+        </a>
+        <div class="dropdown">
+            <a href="#" class="d-flex align-items-center gap-2 text-reset" data-bs-toggle="dropdown">
+                <div class="avatar" th:text="${me != null ? #strings.toUpperCase(#strings.substring(me.fullName,0,1)) : 'U'}">A</div>
+                <div class="user-name lh-sm">
+                    <div class="fw-semibold" th:text="${me?.fullName}">User</div>
+                    <div class="text-muted" style="font-size:11.5px" th:text="${me?.role == 'ADMIN' ? 'Administrator' : 'Security Analyst'}">Analyst</div>
+                </div>
+                <i class="bi bi-chevron-down text-muted small"></i>
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2">
+                <li><span class="dropdown-item-text small text-muted" th:text="${me?.email}"></span></li>
+                <li><hr class="dropdown-divider"></li>
+                <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item" th:href="@{/h2-console}" target="_blank"><i class="bi bi-database me-2"></i>Database console</a></li>
+                <li>
+                    <form th:action="@{/logout}" method="post">
+                        <button class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Logout</button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+    </div>
+</header>
+
+<div th:fragment="flash">
+    <div th:if="${success}" class="alert alert-success flash d-flex align-items-center gap-2 alert-dismissible fade show">
+        <i class="bi bi-check-circle-fill"></i><span th:text="${success}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${error}" class="alert alert-danger flash d-flex align-items-center gap-2 alert-dismissible fade show">
+        <i class="bi bi-exclamation-octagon-fill"></i><span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+</div>
+
+<nav th:fragment="pager(page, url)" th:if="${page.totalPages > 1}" class="d-flex justify-content-between align-items-center p-3 border-top">
+    <div class="text-muted small">
+        Showing <b th:text="${page.number * page.size + 1}">1</b>–<b th:text="${page.number * page.size + page.numberOfElements}">25</b>
+        of <b th:text="${page.totalElements}">100</b>
+    </div>
+    <ul class="pagination pagination-sm mb-0">
+        <li class="page-item" th:classappend="${page.first} ? 'disabled'">
+            <a class="page-link" th:href="@{${url}(page=${page.number - 1})}"><i class="bi bi-chevron-left"></i></a></li>
+        <th:block th:each="i : ${#numbers.sequence(T(java.lang.Math).max(0, page.number - 2), T(java.lang.Math).min(page.totalPages - 1, page.number + 2))}">
+            <li class="page-item" th:classappend="${i == page.number} ? 'active'">
+                <a class="page-link" th:href="@{${url}(page=${i})}" th:text="${i + 1}">1</a></li>
+        </th:block>
+        <li class="page-item" th:classappend="${page.last} ? 'disabled'">
+            <a class="page-link" th:href="@{${url}(page=${page.number + 1})}"><i class="bi bi-chevron-right"></i></a></li>
+    </ul>
+</nav>
+
+<th:block th:fragment="scripts">
+    <script th:src="@{/vendor/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/vendor/chart.umd.min.js}"></script>
+    <script th:src="@{/js/app.js}"></script>
+</th:block>
+
+</body>
+</html>

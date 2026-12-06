@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Security Alerts')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('alerts')}"></aside>
+    <main class="main">
+        <header th:replace="~{fragments/layout :: topbar('Security Alerts', 'Module 4 · Alerts generated for HIGH and MEDIUM severity threats')}"></header>
+        <div class="content">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+            <div class="card-x">
+                <div class="card-head flex-wrap gap-2">
+                    <i class="bi bi-bell-fill text-danger"></i><h5>Alerts</h5>
+                    <div class="btn-group btn-group-sm ms-2">
+                        <a th:href="@{/alerts(filter='all')}" class="btn" th:classappend="${filter == 'all'} ? 'btn-primary' : 'btn-light'">All</a>
+                        <a th:href="@{/alerts(filter='open')}" class="btn" th:classappend="${filter == 'open'} ? 'btn-primary' : 'btn-light'">Open</a>
+                        <a th:href="@{/alerts(filter='HIGH')}" class="btn" th:classappend="${filter == 'HIGH'} ? 'btn-primary' : 'btn-light'">High</a>
+                        <a th:href="@{/alerts(filter='MEDIUM')}" class="btn" th:classappend="${filter == 'MEDIUM'} ? 'btn-primary' : 'btn-light'">Medium</a>
+                    </div>
+                    <form th:action="@{/alerts/ack-all}" method="post" class="ms-auto">
+                        <button class="btn btn-sm btn-light"><i class="bi bi-check2-all me-1"></i>Acknowledge all</button>
+                    </form>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-x">
+                        <thead><tr><th>Severity</th><th>Attack Type</th><th>Source IP</th><th>Message</th><th>Threat Prob.</th><th>Source</th><th>Raised</th><th>Status</th></tr></thead>
+                        <tbody>
+                        <tr th:each="a : ${page.content}" th:style="${!a.acknowledged and a.severity == 'HIGH'} ? 'background:#fffafa'">
+                            <td><span class="sev" th:classappend="'sev-' + ${a.severity}" th:text="${a.severity}"></span></td>
+                            <td class="fw-semibold" th:text="${a.attackType}"></td>
+                            <td class="mono" th:text="${a.sourceIp}"></td>
+                            <td class="small" style="max-width:420px" th:text="${a.message}"></td>
+                            <td class="fw-semibold text-danger" th:text="${#numbers.formatDecimal(a.threatProbability*100,1,1)} + '%'"></td>
+                            <td class="small"><a th:href="@{/detect/results/{id}(id=${a.runId})}" th:text="${a.fileName} + ' : ' + ${a.lineNumber}"></a></td>
+                            <td class="small text-muted text-nowrap" th:text="${#temporals.format(a.createdAt, 'dd MMM, HH:mm')}"></td>
+                            <td>
+                                <span th:if="${a.acknowledged}" class="pill pill-green"><i class="bi bi-check2"></i> Ack</span>
+                                <form th:unless="${a.acknowledged}" th:action="@{/alerts/{id}/ack(id=${a.id})}" method="post">
+                                    <button class="btn btn-sm btn-outline-primary">Acknowledge</button></form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                    <div class="empty" th:if="${page.totalElements == 0}"><i class="bi bi-shield-check"></i>No alerts.</div>
+                </div>
+                <nav th:replace="~{fragments/layout :: pager(${page}, '/alerts?filter=' + ${filter})}"></nav>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

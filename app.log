@@ -1,0 +1,42 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.3.5)
+
+2026-10-03T23:08:38.224+05:30  INFO 17884 --- [cyber-threat-detection] [           main] com.cyberthreat.CyberThreatApplication   : Starting CyberThreatApplication v1.0.0 using Java 21.0.12.1 with PID 17884 (C:\Users\Smartgrow\Downloads\BTECH_PROJECTS\CSE_JAVA_PROJECTS\CSEB_B15\CyberThreatDetection\target\cyber-threat-detection.jar started by Smartgrow in C:\Users\Smartgrow\Downloads\BTECH_PROJECTS\CSE_JAVA_PROJECTS\CSEB_B15\CyberThreatDetection)
+2026-10-03T23:08:38.230+05:30  INFO 17884 --- [cyber-threat-detection] [           main] com.cyberthreat.CyberThreatApplication   : No active profile set, falling back to 1 default profile: "default"
+2026-10-03T23:08:40.066+05:30  INFO 17884 --- [cyber-threat-detection] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-10-03T23:08:40.281+05:30  INFO 17884 --- [cyber-threat-detection] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 187 ms. Found 7 JPA repository interfaces.
+2026-10-03T23:08:41.823+05:30  INFO 17884 --- [cyber-threat-detection] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 8080 (http)
+2026-10-03T23:08:41.853+05:30  INFO 17884 --- [cyber-threat-detection] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-10-03T23:08:41.853+05:30  INFO 17884 --- [cyber-threat-detection] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.31]
+2026-10-03T23:08:41.926+05:30  INFO 17884 --- [cyber-threat-detection] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-10-03T23:08:41.928+05:30  INFO 17884 --- [cyber-threat-detection] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 3577 ms
+2026-10-03T23:08:41.999+05:30  INFO 17884 --- [cyber-threat-detection] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-10-03T23:08:42.806+05:30  INFO 17884 --- [cyber-threat-detection] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection conn1: url=jdbc:h2:file:./data/cyberthreatdb user=SA
+2026-10-03T23:08:42.811+05:30  INFO 17884 --- [cyber-threat-detection] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-10-03T23:08:42.836+05:30  INFO 17884 --- [cyber-threat-detection] [           main] o.s.b.a.h2.H2ConsoleAutoConfiguration    : H2 console available at '/h2-console'. Database available at 'jdbc:h2:file:./data/cyberthreatdb'
+2026-10-03T23:08:43.115+05:30  INFO 17884 --- [cyber-threat-detection] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-10-03T23:08:43.259+05:30  INFO 17884 --- [cyber-threat-detection] [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.5.3.Final
+2026-10-03T23:08:43.350+05:30  INFO 17884 --- [cyber-threat-detection] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-10-03T23:08:44.108+05:30  INFO 17884 --- [cyber-threat-detection] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-10-03T23:08:45.918+05:30  INFO 17884 --- [cyber-threat-detection] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-10-03T23:08:46.006+05:30  INFO 17884 --- [cyber-threat-detection] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-10-03T23:08:46.729+05:30  INFO 17884 --- [cyber-threat-detection] [           main] o.s.d.j.r.query.QueryEnhancerFactory     : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-10-03T23:08:47.970+05:30  INFO 17884 --- [cyber-threat-detection] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with UserDetailsService bean with name userService
+2026-10-03T23:08:48.878+05:30  INFO 17884 --- [cyber-threat-detection] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 8080 (http) with context path '/'
+2026-10-03T23:08:48.911+05:30  INFO 17884 --- [cyber-threat-detection] [           main] com.cyberthreat.CyberThreatApplication   : Started CyberThreatApplication in 11.632 seconds (process running for 12.989)
+2026-10-03T23:08:49.316+05:30  INFO 17884 --- [cyber-threat-detection] [           main] com.cyberthreat.config.DataInitializer   : Created default admin account: admin / admin123
+2026-10-03T23:08:49.342+05:30  INFO 17884 --- [cyber-threat-detection] [           main] com.cyberthreat.config.DataInitializer   : No trained model found - training default ANN on the built-in dataset...
+2026-10-03T23:08:52.140+05:30  INFO 17884 --- [cyber-threat-detection] [           main] com.cyberthreat.service.ModelService     : Trained ANN-1 on 6000 records: accuracy=0.9833333333333333
+2026-10-03T23:08:54.424+05:30  INFO 17884 --- [cyber-threat-detection] [           main] com.cyberthreat.config.DataInitializer   : Cyber Threat Detection is ready at http://localhost:8080  (login: admin / admin123)
+2026-10-03T23:08:57.189+05:30  INFO 17884 --- [cyber-threat-detection] [nio-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-10-03T23:08:57.190+05:30  INFO 17884 --- [cyber-threat-detection] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-10-03T23:08:57.192+05:30  INFO 17884 --- [cyber-threat-detection] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 2 ms
+2026-10-03T23:09:15.254+05:30  INFO 17884 --- [cyber-threat-detection] [io-8080-exec-10] com.cyberthreat.service.ModelService     : Trained ANN-2 on 6000 records: accuracy=0.9791840133222315
+2026-10-03T23:18:21.105+05:30  INFO 17884 --- [cyber-threat-detection] [nio-8080-exec-6] com.cyberthreat.service.ModelService     : Trained ANN-3 on 6000 records: accuracy=0.9808173477898249

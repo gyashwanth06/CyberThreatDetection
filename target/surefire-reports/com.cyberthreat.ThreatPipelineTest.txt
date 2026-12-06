@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.cyberthreat.ThreatPipelineTest
+-------------------------------------------------------------------------------
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.554 s -- in com.cyberthreat.ThreatPipelineTest

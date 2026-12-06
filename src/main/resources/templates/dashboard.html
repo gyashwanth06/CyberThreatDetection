@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('dashboard')}"></aside>
+    <main class="main">
+        <header th:replace="~{fragments/layout :: topbar('Cyber Threat Dashboard', 'Real-time overview of analysed events, threats and model performance')}"></header>
+        <div class="content">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <!-- KPI cards -->
+            <div class="row g-3 mb-3">
+                <div class="col-6 col-lg-4 col-xxl-2">
+                    <div class="card-x stat"><div class="ico ico-blue"><i class="bi bi-activity"></i></div>
+                        <div><div class="label">Total Events</div><div class="value" th:text="${#numbers.formatInteger(stats.totalEvents, 1, 'COMMA')}">0</div>
+                            <div class="delta" th:text="${stats.analyses} + ' analyses'">0 analyses</div></div></div>
+                </div>
+                <div class="col-6 col-lg-4 col-xxl-2">
+                    <div class="card-x stat"><div class="ico ico-green"><i class="bi bi-shield-check"></i></div>
+                        <div><div class="label">Normal Events</div><div class="value" th:text="${#numbers.formatInteger(stats.normal, 1, 'COMMA')}">0</div>
+                            <div class="delta">benign traffic</div></div></div>
+                </div>
+                <div class="col-6 col-lg-4 col-xxl-2">
+                    <div class="card-x stat"><div class="ico ico-red"><i class="bi bi-bug-fill"></i></div>
+                        <div><div class="label">Malicious Events</div><div class="value" th:text="${#numbers.formatInteger(stats.malicious, 1, 'COMMA')}">0</div>
+                            <div class="delta" th:text="${#numbers.formatDecimal(stats.maliciousPercent, 1, 1)} + '% of traffic'">0%</div></div></div>
+                </div>
+                <div class="col-6 col-lg-4 col-xxl-2">
+                    <div class="card-x stat"><div class="ico ico-red"><i class="bi bi-exclamation-octagon-fill"></i></div>
+                        <div><div class="label">High Threat</div><div class="value text-danger" th:text="${stats.high}">0</div>
+                            <div class="delta">score ≥ 85</div></div></div>
+                </div>
+                <div class="col-6 col-lg-4 col-xxl-2">
+                    <div class="card-x stat"><div class="ico ico-orange"><i class="bi bi-exclamation-triangle-fill"></i></div>
+                        <div><div class="label">Medium Threat</div><div class="value" style="color:var(--warning)" th:text="${stats.medium}">0</div>
+                            <div class="delta">score 65 – 85</div></div></div>
+                </div>
+                <div class="col-6 col-lg-4 col-xxl-2">
+                    <div class="card-x stat"><div class="ico ico-amber"><i class="bi bi-info-circle-fill"></i></div>
+                        <div><div class="label">Low Threat</div><div class="value" style="color:var(--amber)" th:text="${stats.low}">0</div>
+                            <div class="delta">score &lt; 65</div></div></div>
+                </div>
+            </div>
+
+            <!-- Model metrics -->
+            <div class="card-x mb-3" th:if="${activeModel != null}">
+                <div class="card-head">
+                    <i class="bi bi-cpu text-primary"></i><h5>ANN Model Performance</h5>
+                    <span class="hint" th:text="${activeModel.name} + ' · ' + ${activeModel.architecture}"></span>
+                    <a th:href="@{/model/{id}(id=${activeModel.id})}" class="btn btn-sm btn-light ms-auto">Details <i class="bi bi-arrow-right"></i></a>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 text-center">
+                        <div class="col" th:each="mt : ${ {{'Accuracy', activeModel.accuracy, '#2563eb'}, {'Precision', activeModel.precisionScore, '#06b6d4'}, {'Recall', activeModel.recall, '#7c3aed'}, {'F1 Score', activeModel.f1, '#16a34a'}, {'AUC', activeModel.auc, '#ea580c'}} }">
+                            <div class="metric-ring">
+                                <div class="num" th:text="${#numbers.formatDecimal(mt[1] * 100, 1, 1)} + '%'">97%</div>
+                                <div class="cap" th:text="${mt[0]}">Accuracy</div>
+                                <div class="progress-thin mt-2"><div th:style="'width:' + ${mt[1] * 100} + '%;background:' + ${mt[2]}"></div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="row g-3 mb-3">
+                <div class="col-lg-4">
+                    <div class="card-x h-100">
+                        <div class="card-head"><i class="bi bi-pie-chart-fill text-primary"></i><h5>Attack Categories</h5></div>
+                        <div class="card-body"><div class="chart-box"><canvas id="attackChart"></canvas></div></div>
+                    </div>
+                </div>
+                <div class="col-lg-3">
+                    <div class="card-x h-100">
+                        <div class="card-head"><i class="bi bi-bar-chart-fill text-danger"></i><h5>Severity</h5></div>
+                        <div class="card-body"><div class="chart-box"><canvas id="severityChart"></canvas></div></div>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="card-x h-100">
+                        <div class="card-head"><i class="bi bi-graph-up-arrow text-success"></i><h5>Threat History</h5><span class="hint">per analysis run</span></div>
+                        <div class="card-body"><div class="chart-box"><canvas id="historyChart"></canvas></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-xl-7">
+                    <div class="card-x h-100">
+                        <div class="card-head"><i class="bi bi-clock-history text-primary"></i><h5>Recent Analyses</h5>
+                            <a th:href="@{/detect}" class="btn btn-sm btn-primary ms-auto"><i class="bi bi-radar me-1"></i>New analysis</a></div>
+                        <div class="table-responsive">
+                            <table class="table table-x">
+                                <thead><tr><th>#</th><th>Log file</th><th>Events</th><th>Malicious</th><th>High</th><th>Date</th><th></th></tr></thead>
+                                <tbody>
+                                <tr th:each="r : ${stats.recentRuns}">
+                                    <td class="text-muted" th:text="${r.id}"></td>
+                                    <td class="fw-semibold" th:text="${r.fileName}"></td>
+                                    <td th:text="${r.totalEvents}"></td>
+                                    <td><span class="pill pill-red" th:text="${r.maliciousCount} + ' (' + ${#numbers.formatDecimal(r.maliciousPercent,1,1)} + '%)'"></span></td>
+                                    <td><span class="sev sev-HIGH" th:text="${r.highCount}"></span></td>
+                                    <td class="text-muted" th:text="${#temporals.format(r.createdAt, 'dd MMM, HH:mm')}"></td>
+                                    <td><a th:href="@{/detect/results/{id}(id=${r.id})}" class="btn btn-sm btn-light">View</a></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                            <div class="empty" th:if="${#lists.isEmpty(stats.recentRuns)}"><i class="bi bi-inbox"></i>No analyses yet - upload a log file and run detection.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-5">
+                    <div class="card-x h-100">
+                        <div class="card-head"><i class="bi bi-bell-fill text-danger"></i><h5>Latest Alerts</h5>
+                            <a th:href="@{/alerts}" class="btn btn-sm btn-light ms-auto">All alerts</a></div>
+                        <div class="list-group list-group-flush">
+                            <div class="list-group-item px-3 py-3" th:each="a : ${stats.recentAlerts}">
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <span class="sev" th:classappend="'sev-' + ${a.severity}" th:text="${a.severity}"></span>
+                                    <b th:text="${a.attackType}"></b>
+                                    <span class="mono text-muted ms-auto" th:text="${a.sourceIp}"></span>
+                                </div>
+                                <div class="small text-muted" th:text="${a.message}"></div>
+                            </div>
+                            <div class="empty" th:if="${#lists.isEmpty(stats.recentAlerts)}"><i class="bi bi-shield-check"></i>No alerts - all clear.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pipeline -->
+            <div class="card-x mt-3">
+                <div class="card-head"><i class="bi bi-diagram-2-fill text-primary"></i><h5>Detection Pipeline</h5></div>
+                <div class="card-body">
+                    <div class="flow">
+                        <div class="step"><i class="bi bi-file-earmark-text"></i><div class="t">Raw Logs</div><div class="d">.csv / .txt upload</div></div>
+                        <div class="arrow"><i class="bi bi-chevron-right"></i></div>
+                        <div class="step"><i class="bi bi-person-badge"></i><div class="t">Event Profiling</div><div class="d">IP, protocol, size, duration</div></div>
+                        <div class="arrow"><i class="bi bi-chevron-right"></i></div>
+                        <div class="step"><i class="bi bi-funnel"></i><div class="t">Preprocessing</div><div class="d">clean · encode · scale</div></div>
+                        <div class="arrow"><i class="bi bi-chevron-right"></i></div>
+                        <div class="step"><i class="bi bi-diagram-3"></i><div class="t">ANN</div><div class="d">ReLU + Softmax</div></div>
+                        <div class="arrow"><i class="bi bi-chevron-right"></i></div>
+                        <div class="step"><i class="bi bi-bezier2"></i><div class="t">Bayesian</div><div class="d">threat probability</div></div>
+                        <div class="arrow"><i class="bi bi-chevron-right"></i></div>
+                        <div class="step"><i class="bi bi-bell"></i><div class="t">Alert</div><div class="d">severity + report</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:inline="javascript">
+    const s = {
+        normal: /*[[${stats.normal}]]*/ 0, dos: /*[[${stats.dos}]]*/ 0, malware: /*[[${stats.malware}]]*/ 0,
+        phishing: /*[[${stats.phishing}]]*/ 0, suspicious: /*[[${stats.suspicious}]]*/ 0,
+        high: /*[[${stats.high}]]*/ 0, medium: /*[[${stats.medium}]]*/ 0, low: /*[[${stats.low}]]*/ 0,
+        historyLabels: /*[[${stats.historyLabels}]]*/ [], historyMalicious: /*[[${stats.historyMalicious}]]*/ [],
+        historyNormal: /*[[${stats.historyNormal}]]*/ []
+    };
+    const C = CT.colors;
+    new Chart(document.getElementById('attackChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Normal', 'DoS/DDoS', 'Malware', 'Phishing', 'Suspicious'],
+            datasets: [{data: [s.normal, s.dos, s.malware, s.phishing, s.suspicious],
+                backgroundColor: [C.normal, C.dos, C.malware, C.phishing, C.suspicious], borderWidth: 2, borderColor: '#fff'}]
+        },
+        options: {cutout: '68%', plugins: {legend: {position: 'bottom'}}}
+    });
+    new Chart(document.getElementById('severityChart'), {
+        type: 'bar',
+        data: {labels: ['High', 'Medium', 'Low'],
+            datasets: [{data: [s.high, s.medium, s.low], backgroundColor: [C.high, C.medium, C.low], borderRadius: 8, maxBarThickness: 46}]},
+        options: {plugins: {legend: {display: false}}, scales: {y: {beginAtZero: true, grid: {color: '#eef2f7'}}, x: {grid: {display: false}}}}
+    });
+    new Chart(document.getElementById('historyChart'), {
+        type: 'line',
+        data: {labels: s.historyLabels, datasets: [
+            {label: 'Malicious', data: s.historyMalicious, borderColor: C.dos, backgroundColor: 'rgba(220,38,38,.12)', fill: true, tension: .35, pointRadius: 4},
+            {label: 'Normal', data: s.historyNormal, borderColor: C.normal, backgroundColor: 'rgba(22,163,74,.06)', fill: true, tension: .35, pointRadius: 4}]},
+        options: {plugins: {legend: {position: 'bottom'}}, scales: {y: {beginAtZero: true, grid: {color: '#eef2f7'}}, x: {grid: {display: false}}}}
+    });
+</script>
+</body>
+</html>

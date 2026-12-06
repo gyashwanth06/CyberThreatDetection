@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Reports')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('reports')}"></aside>
+    <main class="main">
+        <header th:replace="~{fragments/layout :: topbar('Detection Reports', 'Module 4 · Download PDF and CSV reports for every analysis')}"></header>
+        <div class="content">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+            <div class="row g-3">
+                <div class="col-md-6 col-xl-4" th:each="r : ${runs}">
+                    <div class="card-x h-100">
+                        <div class="card-body">
+                            <div class="d-flex align-items-start gap-3 mb-3">
+                                <div class="ico ico-red rounded-3 d-grid" style="width:46px;height:46px;place-items:center;font-size:22px"><i class="bi bi-file-earmark-pdf-fill"></i></div>
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold" th:text="'Report #' + ${r.id}"></div>
+                                    <div class="small text-muted" th:text="${r.fileName}"></div>
+                                    <div class="small text-muted" th:text="${#temporals.format(r.createdAt, 'dd MMM yyyy, HH:mm')} + ' · ' + ${r.modelName}"></div>
+                                </div>
+                            </div>
+                            <div class="row text-center g-2 mb-3">
+                                <div class="col"><div class="small text-muted">Events</div><div class="fw-bold" th:text="${r.totalEvents}"></div></div>
+                                <div class="col"><div class="small text-muted">Malicious</div><div class="fw-bold text-danger" th:text="${r.maliciousCount}"></div></div>
+                                <div class="col"><div class="small text-muted">High</div><div class="fw-bold" th:text="${r.highCount}"></div></div>
+                                <div class="col"><div class="small text-muted">Alerts</div><div class="fw-bold" th:text="${r.alertsGenerated}"></div></div>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a th:href="@{/reports/{id}/pdf(id=${r.id})}" class="btn btn-sm btn-danger flex-fill"><i class="bi bi-download me-1"></i>PDF</a>
+                                <a th:href="@{/reports/{id}/csv(id=${r.id})}" class="btn btn-sm btn-success flex-fill"><i class="bi bi-download me-1"></i>CSV</a>
+                                <a th:href="@{/detect/results/{id}(id=${r.id})}" class="btn btn-sm btn-light flex-fill">View</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-x" th:if="${#lists.isEmpty(runs)}"><div class="empty"><i class="bi bi-file-earmark-x"></i>No reports yet. Run a detection first.</div></div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Detection Results')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('detect')}"></aside>
+    <main class="main">
+        <header th:replace="~{fragments/layout :: topbar('Detection Results #' + ${run.id}, ${run.fileName} + ' · model ' + ${run.modelName} + ' · ' + ${run.processingMillis} + ' ms')}"></header>
+        <div class="content">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-6 col-lg"><div class="card-x stat"><div class="ico ico-blue"><i class="bi bi-activity"></i></div><div><div class="label">Total Events</div><div class="value" th:text="${run.totalEvents}"></div></div></div></div>
+                <div class="col-6 col-lg"><div class="card-x stat"><div class="ico ico-green"><i class="bi bi-shield-check"></i></div><div><div class="label">Normal</div><div class="value" th:text="${run.normalCount}"></div></div></div></div>
+                <div class="col-6 col-lg"><div class="card-x stat"><div class="ico ico-red"><i class="bi bi-bug-fill"></i></div><div><div class="label">Malicious</div><div class="value text-danger" th:text="${run.maliciousCount}"></div><div class="delta" th:text="${#numbers.formatDecimal(run.maliciousPercent,1,1)} + '%'"></div></div></div></div>
+                <div class="col-6 col-lg"><div class="card-x stat"><div class="ico ico-orange"><i class="bi bi-bell-fill"></i></div><div><div class="label">Alerts</div><div class="value" th:text="${run.alertsGenerated}"></div></div></div></div>
+                <div class="col-12 col-lg" th:if="${run.labelAccuracy != null}"><div class="card-x stat"><div class="ico ico-violet"><i class="bi bi-bullseye"></i></div><div><div class="label">Accuracy vs labels</div><div class="value" th:text="${#numbers.formatDecimal(run.labelAccuracy*100,1,2)} + '%'"></div></div></div></div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-lg-4">
+                    <div class="card-x h-100"><div class="card-head"><i class="bi bi-pie-chart-fill text-primary"></i><h5>Attack types</h5></div>
+                        <div class="card-body"><div class="chart-box sm"><canvas id="typeChart"></canvas></div></div></div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="card-x h-100"><div class="card-head"><i class="bi bi-bar-chart-fill text-danger"></i><h5>Severity &amp; protocols</h5></div>
+                        <div class="card-body"><div class="chart-box sm"><canvas id="sevChart"></canvas></div></div></div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="card-x h-100"><div class="card-head"><i class="bi bi-crosshair text-danger"></i><h5>Top attacking IPs</h5></div>
+                        <div class="card-body">
+                            <div th:each="a : ${topAttackers}" class="d-flex align-items-center gap-2 mb-2">
+                                <span class="mono" style="width:130px" th:text="${a[0]}"></span>
+                                <div class="progress-thin flex-grow-1"><div th:style="'width:' + ${100.0 * a[1] / topAttackers[0][1]} + '%;background:#dc2626'"></div></div>
+                                <b class="small" th:text="${a[1]}"></b>
+                            </div>
+                            <div class="empty py-4" th:if="${#lists.isEmpty(topAttackers)}"><i class="bi bi-shield-check"></i>No attackers</div>
+                        </div></div>
+                </div>
+            </div>
+
+            <div class="card-x">
+                <div class="card-head flex-wrap gap-2">
+                    <i class="bi bi-table text-primary"></i><h5>Event predictions</h5>
+                    <div class="btn-group btn-group-sm ms-2">
+                        <a th:each="f : ${ {'all','malicious','normal','HIGH','MEDIUM','LOW'} }" th:href="@{/detect/results/{id}(id=${run.id},filter=${f})}"
+                           class="btn" th:classappend="${filter == f} ? 'btn-primary' : 'btn-light'" th:text="${#strings.capitalize(#strings.toLowerCase(f))}"></a>
+                    </div>
+                    <div class="ms-auto d-flex gap-2">
+                        <a th:href="@{/reports/{id}/pdf(id=${run.id})}" class="btn btn-sm btn-outline-danger"><i class="bi bi-filetype-pdf me-1"></i>PDF report</a>
+                        <a th:href="@{/reports/{id}/csv(id=${run.id})}" class="btn btn-sm btn-outline-success"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-x text-nowrap">
+                        <thead><tr><th>Line</th><th>Time</th><th>IP Address</th><th>Protocol</th><th>Size</th><th>Dur.</th><th>Port</th><th>Prediction</th><th>Attack Type</th><th>ANN Conf.</th><th>Threat Prob.</th><th>Severity</th><th>Evidence</th><th th:if="${run.labelAccuracy != null}">Actual</th></tr></thead>
+                        <tbody>
+                        <tr th:each="d : ${page.content}">
+                            <td class="text-muted" th:text="${d.lineNumber}"></td>
+                            <td class="mono small text-nowrap" th:text="${d.timestamp != null and #strings.contains(d.timestamp,' ')} ? ${#strings.substringAfter(d.timestamp,' ')} : ${d.timestamp}"></td>
+                            <td class="mono" th:text="${d.sourceIp}"></td>
+                            <td><span class="pill" th:text="${d.protocol}"></span></td>
+                            <td th:text="${#numbers.formatDecimal(d.requestSize,1,0)}"></td>
+                            <td th:text="${#numbers.formatDecimal(d.duration,1,0)}"></td>
+                            <td th:text="${d.destPort} ?: '—'"></td>
+                            <td><span th:class="${d.malicious} ? 'pill pill-red' : 'pill pill-green'" th:text="${d.malicious} ? 'MALICIOUS' : 'NORMAL'"></span></td>
+                            <td class="fw-semibold" th:text="${d.attackType}"></td>
+                            <td th:text="${#numbers.formatDecimal(d.annConfidence*100,1,1)} + '%'"></td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="progress-thin" style="width:60px"><div th:style="'width:' + ${d.threatProbability*100} + '%;background:' + (${d.threatProbability >= 0.5} ? '#dc2626' : '#16a34a')"></div></div>
+                                    <span class="small" th:text="${#numbers.formatDecimal(d.threatProbability*100,1,1)} + '%'"></span>
+                                </div>
+                            </td>
+                            <td><span class="sev" th:classappend="'sev-' + ${d.severity}" th:text="${d.severity}"></span></td>
+                            <td class="text-center"><i th:if="${!#strings.isEmpty(d.evidence)}" class="bi bi-info-circle-fill text-primary" data-bs-toggle="tooltip" th:title="${d.evidence}"></i><span th:if="${#strings.isEmpty(d.evidence)}" class="text-muted">—</span></td>
+                            <td th:if="${run.labelAccuracy != null}" class="small" th:text="${d.actualLabel}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                    <div class="empty" th:if="${page.totalElements == 0}"><i class="bi bi-inbox"></i>No events for this filter.</div>
+                </div>
+                <nav th:replace="~{fragments/layout :: pager(${page}, '/detect/results/' + ${run.id} + '?filter=' + ${filter})}"></nav>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:inline="javascript">
+    const r = {
+        normal: /*[[${run.normalCount}]]*/ 0, dos: /*[[${run.dosCount}]]*/ 0, malware: /*[[${run.malwareCount}]]*/ 0,
+        phishing: /*[[${run.phishingCount}]]*/ 0, suspicious: /*[[${run.suspiciousCount}]]*/ 0,
+        high: /*[[${run.highCount}]]*/ 0, medium: /*[[${run.mediumCount}]]*/ 0, low: /*[[${run.lowCount}]]*/ 0
+    };
+    const pl = /*[[${protoLabels}]]*/ [], pcn = /*[[${protoCounts}]]*/ [];
+    const C = CT.colors;
+    new Chart(document.getElementById('typeChart'), {type: 'doughnut',
+        data: {labels: ['Normal', 'DoS/DDoS', 'Malware', 'Phishing', 'Suspicious'],
+            datasets: [{data: [r.normal, r.dos, r.malware, r.phishing, r.suspicious], backgroundColor: [C.normal, C.dos, C.malware, C.phishing, C.suspicious], borderColor: '#fff', borderWidth: 2}]},
+        options: {cutout: '65%', plugins: {legend: {position: 'right'}}}});
+    new Chart(document.getElementById('sevChart'), {type: 'bar',
+        data: {labels: ['High', 'Medium', 'Low'].concat(pl), datasets: [
+            {label: 'Severity', data: [r.high, r.medium, r.low], backgroundColor: [C.high, C.medium, C.low], borderRadius: 6},
+            {label: 'Malicious by protocol', data: [null, null, null].concat(pcn), backgroundColor: C.blue, borderRadius: 6}]},
+        options: {plugins: {legend: {position: 'bottom'}}, scales: {x: {stacked: true, grid: {display: false}}, y: {beginAtZero: true, grid: {color: '#eef2f7'}}}}});
+</script>
+</body>
+</html>

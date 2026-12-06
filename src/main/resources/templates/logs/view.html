@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Log Records')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('logs')}"></aside>
+    <main class="main">
+        <header th:replace="~{fragments/layout :: topbar(${file.originalName}, 'Module 1 · Uploaded log records and validation results')}"></header>
+        <div class="content">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <div class="card-x mb-3" th:if="${uploaded != null}" style="border-left:4px solid var(--success)">
+                <div class="card-body d-flex flex-wrap align-items-center gap-4">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="ico ico-green rounded-3 d-grid" style="width:48px;height:48px;place-items:center;font-size:24px"><i class="bi bi-check2-circle"></i></div>
+                        <div><div class="fw-bold fs-5">File Uploaded Successfully</div>
+                            <div class="text-muted small">Delimiter: <b th:text="${uploaded.delimiter()}"></b> · Columns: <span th:text="${#strings.listJoin(uploaded.columns(), ', ')}"></span></div></div>
+                    </div>
+                    <div class="ms-auto d-flex gap-4 text-center">
+                        <div><div class="text-muted small">Total Records</div><div class="fs-4 fw-bold" th:text="${file.totalRecords}"></div></div>
+                        <div><div class="text-muted small">Valid Records</div><div class="fs-4 fw-bold text-success" th:text="${file.validRecords}"></div></div>
+                        <div><div class="text-muted small">Invalid Records</div><div class="fs-4 fw-bold text-danger" th:text="${file.invalidRecords}"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3" th:if="${uploaded == null}">
+                <div class="col-sm-6 col-lg-3"><div class="card-x stat"><div class="ico ico-blue"><i class="bi bi-list-ol"></i></div><div><div class="label">Total Records</div><div class="value" th:text="${file.totalRecords}"></div></div></div></div>
+                <div class="col-sm-6 col-lg-3"><div class="card-x stat"><div class="ico ico-green"><i class="bi bi-check2-all"></i></div><div><div class="label">Valid Records</div><div class="value" th:text="${file.validRecords}"></div></div></div></div>
+                <div class="col-sm-6 col-lg-3"><div class="card-x stat"><div class="ico ico-red"><i class="bi bi-x-octagon"></i></div><div><div class="label">Invalid Records</div><div class="value" th:text="${file.invalidRecords}"></div></div></div></div>
+                <div class="col-sm-6 col-lg-3"><div class="card-x stat"><div class="ico ico-violet"><i class="bi bi-hdd"></i></div><div><div class="label">File Size</div><div class="value" th:text="${file.sizeLabel}"></div></div></div></div>
+            </div>
+
+            <div class="card-x">
+                <div class="card-head flex-wrap">
+                    <i class="bi bi-table text-primary"></i><h5>Log records</h5>
+                    <div class="btn-group btn-group-sm ms-3">
+                        <a th:href="@{/logs/{id}(id=${file.id},filter='all')}" class="btn" th:classappend="${filter == 'all'} ? 'btn-primary' : 'btn-light'">All</a>
+                        <a th:href="@{/logs/{id}(id=${file.id},filter='valid')}" class="btn" th:classappend="${filter == 'valid'} ? 'btn-primary' : 'btn-light'">Valid</a>
+                        <a th:href="@{/logs/{id}(id=${file.id},filter='invalid')}" class="btn" th:classappend="${filter == 'invalid'} ? 'btn-primary' : 'btn-light'">Invalid</a>
+                    </div>
+                    <div class="ms-auto d-flex gap-2">
+                        <a th:href="@{/preprocess/{id}(id=${file.id})}" class="btn btn-sm btn-light"><i class="bi bi-funnel me-1"></i>Event profiling</a>
+                        <form th:action="@{/detect/run}" method="post" data-busy="Analysing...">
+                            <input type="hidden" name="fileId" th:value="${file.id}">
+                            <button type="submit" class="btn btn-sm btn-gradient"><i class="bi bi-radar me-1"></i>Run Threat Detection</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-x">
+                        <thead><tr><th>Line</th><th>Timestamp</th><th>Source IP</th><th>Protocol</th><th>Request Size</th><th>Duration</th><th>Port</th><th>Failed Logins</th><th th:if="${file.labeled}">Label</th><th>Status</th></tr></thead>
+                        <tbody>
+                        <tr th:each="r : ${page.content}" th:style="${!r.valid} ? 'background:#fff7f7'">
+                            <td class="text-muted" th:text="${r.lineNumber}"></td>
+                            <td class="mono" th:text="${r.timestamp} ?: '—'"></td>
+                            <td class="mono" th:text="${r.sourceIp} ?: '—'"></td>
+                            <td><span class="pill" th:text="${r.protocol} ?: '—'"></span></td>
+                            <td th:text="${r.requestSize != null} ? ${#numbers.formatDecimal(r.requestSize,1,0)} : '—'"></td>
+                            <td th:text="${r.duration != null} ? ${#numbers.formatDecimal(r.duration,1,0)} : '—'"></td>
+                            <td th:text="${r.destPort} ?: '—'"></td>
+                            <td th:text="${r.failedLogins} ?: '—'"></td>
+                            <td th:if="${file.labeled}"><span class="pill pill-blue" th:text="${r.label}"></span></td>
+                            <td>
+                                <span th:if="${r.valid}" class="sev sev-NONE">VALID</span>
+                                <span th:unless="${r.valid}" class="sev sev-HIGH" th:title="${r.errorMessage}">INVALID</span>
+                                <div th:unless="${r.valid}" class="small text-danger mt-1" th:text="${r.errorMessage}"></div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                    <div class="empty" th:if="${page.totalElements == 0}"><i class="bi bi-inbox"></i>No records for this filter.</div>
+                </div>
+                <nav th:replace="~{fragments/layout :: pager(${page}, '/logs/' + ${file.id} + '?filter=' + ${filter})}"></nav>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

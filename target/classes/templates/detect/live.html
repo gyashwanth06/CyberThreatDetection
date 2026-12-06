@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Live Threat Check')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('live')}"></aside>
+    <main class="main">
+        <header th:replace="~{fragments/layout :: topbar('Live Threat Check', 'Classify a single network event instantly with the ANN + Bayesian engine')}"></header>
+        <div class="content">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+            <div class="row g-3">
+                <div class="col-lg-5">
+                    <div class="card-x">
+                        <div class="card-head"><i class="bi bi-lightning-charge-fill text-warning"></i><h5>Event attributes</h5></div>
+                        <div class="card-body">
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                <span class="small text-muted me-1 align-self-center">Presets:</span>
+                                <button type="button" class="btn btn-sm btn-light" onclick="preset('normal')">Normal web</button>
+                                <button type="button" class="btn btn-sm btn-light" onclick="preset('ddos')">DDoS flood</button>
+                                <button type="button" class="btn btn-sm btn-light" onclick="preset('malware')">Malware C&amp;C</button>
+                                <button type="button" class="btn btn-sm btn-light" onclick="preset('phish')">Phishing</button>
+                                <button type="button" class="btn btn-sm btn-light" onclick="preset('brute')">SSH brute force</button>
+                            </div>
+                            <form th:action="@{/detect/live}" method="post" id="liveForm">
+                                <div class="row g-3">
+                                    <div class="col-7"><label class="form-label">Source IP address</label>
+                                        <input name="ip" class="form-control mono" th:value="${form?.sourceIp} ?: '192.168.1.25'" required></div>
+                                    <div class="col-5"><label class="form-label">Protocol</label>
+                                        <select name="protocol" class="form-select">
+                                            <option th:each="p : ${protocols}" th:value="${p}" th:text="${p}" th:selected="${form != null ? p == form.protocol : p == 'TCP'}"></option>
+                                        </select></div>
+                                    <div class="col-6"><label class="form-label">Request size (bytes)</label>
+                                        <input name="requestSize" type="number" min="0" step="any" class="form-control" th:value="${form != null ? #numbers.formatDecimal(form.requestSize,1,0) : 5200}" required></div>
+                                    <div class="col-6"><label class="form-label">Duration (ms)</label>
+                                        <input name="duration" type="number" min="0" step="any" class="form-control" th:value="${form != null ? #numbers.formatDecimal(form.duration,1,0) : 2}" required></div>
+                                    <div class="col-4"><label class="form-label">Dest. port</label>
+                                        <input name="destPort" type="number" min="0" max="65535" class="form-control" th:value="${form?.destPort} ?: 80"></div>
+                                    <div class="col-4"><label class="form-label">Failed logins</label>
+                                        <input name="failedLogins" type="number" min="0" class="form-control" th:value="${form?.failedLogins} ?: 0"></div>
+                                    <div class="col-4"><label class="form-label">Time (HH:mm)</label>
+                                        <input name="time" class="form-control" th:value="${time} ?: '14:30'" pattern="\d{1,2}:\d{2}"></div>
+                                    <div class="col-6"><label class="form-label">Events / min from this IP</label>
+                                        <input name="eventsPerMinute" type="number" min="1" class="form-control" th:value="${form?.srcEventsPerMinute} ?: 45"></div>
+                                    <div class="col-6"><label class="form-label">Distinct ports / min</label>
+                                        <input name="distinctPorts" type="number" min="1" class="form-control" th:value="${form?.srcDistinctPorts} ?: 1"></div>
+                                </div>
+                                <button type="submit" class="btn btn-gradient w-100 mt-4 py-2" th:disabled="${activeModel == null}"><i class="bi bi-search me-1"></i>Analyse Event</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div th:if="${a == null}" class="card-x h-100 d-flex align-items-center justify-content-center">
+                        <div class="empty"><i class="bi bi-radar"></i>Enter event attributes and click <b>Analyse Event</b>.<br>
+                            The ANN predicts the class, Bayesian inference refines the threat probability.</div>
+                    </div>
+
+                    <th:block th:if="${a != null}">
+                        <div class="verdict mb-3" th:classappend="${a.malicious} ? 'bad' : 'good'">
+                            <div class="d-flex align-items-center gap-3">
+                                <i class="bi" style="font-size:44px" th:classappend="${a.malicious} ? 'bi-shield-exclamation' : 'bi-shield-check'"></i>
+                                <div>
+                                    <div class="kv text-uppercase" style="letter-spacing:.12em">Prediction</div>
+                                    <div class="big" th:text="${a.malicious} ? 'MALICIOUS' : 'NORMAL'"></div>
+                                </div>
+                                <div class="ms-auto text-end">
+                                    <div class="kv">Severity</div>
+                                    <div class="fs-3 fw-bold" th:text="${a.severity}"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <div class="card-x h-100"><div class="card-body">
+                                    <div class="terminal" th:text="|IP Address     : ${a.profile.sourceIp}
+Protocol       : ${a.profile.protocol}
+Request Size   : ${#numbers.formatDecimal(a.profile.requestSize,1,0)}
+Duration       : ${#numbers.formatDecimal(a.profile.duration,1,0)} ms
+Prediction     : ${a.malicious ? 'MALICIOUS' : 'NORMAL'}
+Attack Type    : ${a.attackType}
+Confidence     : ${#numbers.formatDecimal(a.threatProbability*100,1,1)}%
+Severity       : ${a.severity}|"></div>
+                                </div></div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card-x h-100"><div class="card-body">
+                                    <div class="section-title mb-3">Bayesian analysis</div>
+                                    <div class="d-flex justify-content-between small mb-1"><span>ANN predicted class</span><b th:text="${a.annClass}"></b></div>
+                                    <div class="d-flex justify-content-between small mb-1"><span>ANN confidence</span><b th:text="${#numbers.formatDecimal(a.annConfidence*100,1,1)} + '%'"></b></div>
+                                    <div class="d-flex justify-content-between small mb-1"><span>Prior P(threat) from ANN</span><b th:text="${#numbers.formatDecimal(a.annThreatProbability*100,1,1)} + '%'"></b></div>
+                                    <div class="d-flex justify-content-between small mb-1"><span>Posterior threat probability</span><b class="text-danger" th:text="${#numbers.formatDecimal(a.threatProbability*100,1,1)} + '%'"></b></div>
+                                    <div class="d-flex justify-content-between small mb-3"><span>Final threat score</span><b th:text="${#numbers.formatDecimal(a.threatScore,1,1)} + ' / 100'"></b></div>
+                                    <div class="section-title mb-2">Evidence observed</div>
+                                    <span th:each="e : ${a.evidence}" class="pill pill-red me-1 mb-1" th:text="${e}"></span>
+                                    <span th:if="${#lists.isEmpty(a.evidence)}" class="pill pill-green">No suspicious evidence</span>
+                                </div></div>
+                            </div>
+                        </div>
+
+                        <div class="card-x">
+                            <div class="card-head"><i class="bi bi-bar-chart-steps text-primary"></i><h5>ANN output (Softmax probabilities)</h5></div>
+                            <div class="card-body">
+                                <div th:each="e : ${a.classProbabilities}" class="d-flex align-items-center gap-3 mb-2">
+                                    <span class="small fw-semibold" style="width:140px" th:text="${e.key}"></span>
+                                    <div class="progress-thin flex-grow-1" style="height:10px"><div th:style="'width:' + ${e.value*100} + '%;background:' + (${e.key == 'Normal'} ? '#16a34a' : '#2563eb')"></div></div>
+                                    <span class="small mono" style="width:60px" th:text="${#numbers.formatDecimal(e.value*100,1,2)} + '%'"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script>
+    const P = {
+        normal: {ip: '192.168.1.40', protocol: 'HTTPS', requestSize: 820, duration: 65, destPort: 443, failedLogins: 0, time: '11:15', eventsPerMinute: 3, distinctPorts: 1},
+        ddos: {ip: '185.220.101.7', protocol: 'TCP', requestSize: 52000, duration: 2, destPort: 80, failedLogins: 0, time: '14:30', eventsPerMinute: 48, distinctPorts: 1},
+        malware: {ip: '10.0.3.77', protocol: 'TCP', requestSize: 8400, duration: 42000, destPort: 4444, failedLogins: 0, time: '02:40', eventsPerMinute: 2, distinctPorts: 1},
+        phish: {ip: '103.77.12.9', protocol: 'SMTP', requestSize: 5400, duration: 1400, destPort: 587, failedLogins: 1, time: '10:05', eventsPerMinute: 1, distinctPorts: 1},
+        brute: {ip: '45.13.200.4', protocol: 'SSH', requestSize: 320, duration: 300, destPort: 22, failedLogins: 14, time: '03:10', eventsPerMinute: 8, distinctPorts: 1}
+    };
+    function preset(k) {
+        const f = document.getElementById('liveForm');
+        Object.entries(P[k]).forEach(([n, v]) => f.elements[n].value = v);
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Upload Log')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('upload')}"></aside>
+    <main class="main">
+        <header th:replace="~{fragments/layout :: topbar('Upload Log File', 'Module 1 · Upload a network / security log in .csv or .txt format')}"></header>
+        <div class="content">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+            <div class="row g-3">
+                <div class="col-lg-7">
+                    <div class="card-x">
+                        <div class="card-head"><i class="bi bi-cloud-arrow-up-fill text-primary"></i><h5>Upload network / security log</h5></div>
+                        <div class="card-body">
+                            <form th:action="@{/logs/upload}" method="post" enctype="multipart/form-data" data-busy="Validating file...">
+                                <div class="dropzone" id="dropzone">
+                                    <div class="big"><i class="bi bi-cloud-upload"></i></div>
+                                    <h6 class="fw-bold mt-2 mb-1">Drag &amp; drop your log file here</h6>
+                                    <div class="text-muted">or <span class="text-primary fw-semibold">browse</span> to choose a file</div>
+                                    <div class="mt-3"><span class="pill">.CSV</span> <span class="pill">.TXT</span> <span class="pill">max 20 MB</span></div>
+                                    <div id="fileName" class="mt-3 text-primary"></div>
+                                </div>
+                                <input type="file" id="fileInput" name="file" accept=".csv,.txt" hidden>
+                                <button id="uploadBtn" type="submit" class="btn btn-gradient w-100 mt-3 py-2" disabled>
+                                    <i class="bi bi-upload me-1"></i> Upload &amp; Validate
+                                </button>
+                            </form>
+
+                            <div class="section-title mt-4 mb-2">What happens on upload</div>
+                            <div class="row g-2 small">
+                                <div class="col-sm-6"><i class="bi bi-check2-circle text-success me-1"></i>File type is checked (.csv / .txt only)</div>
+                                <div class="col-sm-6"><i class="bi bi-check2-circle text-success me-1"></i>Delimiter &amp; header detected automatically</div>
+                                <div class="col-sm-6"><i class="bi bi-check2-circle text-success me-1"></i>Each record is validated (IP, numbers, port, time)</div>
+                                <div class="col-sm-6"><i class="bi bi-check2-circle text-success me-1"></i>Valid / invalid record counts are reported</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-5">
+                    <div class="card-x mb-3">
+                        <div class="card-head"><i class="bi bi-filetype-csv text-primary"></i><h5>Expected format</h5></div>
+                        <div class="card-body">
+                            <p class="small text-muted mb-2">Header row is optional. Required columns:</p>
+                            <div class="mb-2">
+                                <span class="pill pill-blue">timestamp</span> <span class="pill pill-blue">ip</span>
+                                <span class="pill pill-blue">protocol</span> <span class="pill pill-blue">request_size</span>
+                                <span class="pill pill-blue">duration</span>
+                            </div>
+                            <p class="small text-muted mb-2">Optional: <span class="pill">dest_port</span> <span class="pill">failed_logins</span> <span class="pill">label</span></p>
+                            <div class="terminal">timestamp,ip,protocol,request_size,duration
+10:20,192.168.1.5,TCP,450,20
+10:21,192.168.1.8,HTTP,1200,80</div>
+                            <p class="small text-muted mt-2 mb-0"><i class="bi bi-lightbulb me-1"></i>Files with a <b>label</b> column (Normal, DDoS, Malware, Phishing, Suspicious) can be used to train the ANN.</p>
+                        </div>
+                    </div>
+
+                    <div class="card-x">
+                        <div class="card-head"><i class="bi bi-box-seam text-primary"></i><h5>Sample datasets</h5></div>
+                        <div class="list-group list-group-flush">
+                            <div class="list-group-item d-flex align-items-center gap-3 py-3" th:each="s : ${samples}">
+                                <div class="ico ico-blue rounded-3 d-grid" style="width:38px;height:38px;place-items:center">
+                                    <i class="bi" th:classappend="${s.labeled()} ? 'bi-tags-fill' : 'bi-file-earmark-text'"></i></div>
+                                <div class="flex-grow-1">
+                                    <div class="fw-semibold" th:text="${s.fileName()}"></div>
+                                    <div class="small text-muted" th:text="${s.description()}"></div>
+                                </div>
+                                <a class="btn btn-sm btn-light" th:href="@{/samples/{n}(n=${s.fileName()})}" title="Download"><i class="bi bi-download"></i></a>
+                                <form th:action="@{/logs/sample}" method="post" class="d-inline">
+                                    <input type="hidden" name="name" th:value="${s.fileName()}">
+                                    <button class="btn btn-sm btn-primary" title="Upload this sample">Use</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

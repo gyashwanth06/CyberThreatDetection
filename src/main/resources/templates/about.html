@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('About Project')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('about')}"></aside>
+    <main class="main">
+        <header th:replace="~{fragments/layout :: topbar('About the Project', 'Cyber Threat Detection Based On Artificial Neural Networks Using Event Profiles')}"></header>
+        <div class="content">
+            <div class="card-x mb-3">
+                <div class="card-body">
+                    <h5 class="fw-bold">Abstract</h5>
+                    <p class="text-muted mb-0" style="line-height:1.8">
+                        An intelligent cybersecurity system that detects and analyses malicious cyber activity using artificial
+                        neural networks and event-based profiling. Network logs, login records and security events are converted
+                        into structured event profiles, cleaned, encoded and standardised, and then classified by an ANN into
+                        <b>Normal</b>, <b>DoS/DDoS</b>, <b>Malware</b>, <b>Phishing</b> or <b>Suspicious/Unknown</b>. Bayesian inference
+                        over a directed acyclic graph refines the ANN output into a final threat probability, which drives the
+                        severity level, alert generation, dashboards and downloadable reports - improving detection accuracy and
+                        reducing false alarms compared with signature-based systems.
+                    </p>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6 col-xl-3" th:each="m : ${ {
+                    {'1', 'User & Log Management', 'bi-cloud-arrow-up', 'Register / login, upload .csv / .txt logs, validation, view and delete files'},
+                    {'2', 'Event Profiling & Preprocessing', 'bi-funnel', 'Attribute extraction, duplicates, missing values, one-hot encoding, standardisation'},
+                    {'3', 'ANN Threat Detection', 'bi-diagram-3', 'Train / test split, ReLU + Softmax network, attack classification, confidence score'},
+                    {'4', 'Bayesian Analysis & Dashboard', 'bi-bezier2', 'Threat probability, severity, alerts, metrics, charts and reports'} } }">
+                    <div class="card-x h-100"><div class="card-body">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <div class="ico ico-blue rounded-3 d-grid" style="width:40px;height:40px;place-items:center"><i class="bi" th:classappend="${m[2]}"></i></div>
+                            <div><div class="small text-muted" th:text="'Module ' + ${m[0]}"></div><div class="fw-bold" th:text="${m[1]}"></div></div>
+                        </div>
+                        <div class="small text-muted" th:text="${m[3]}"></div>
+                    </div></div>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-lg-6">
+                    <div class="card-x h-100"><div class="card-head"><i class="bi bi-cpu text-primary"></i><h5>Algorithms used</h5></div>
+                        <div class="card-body small" style="line-height:1.8">
+                            <b>1. Event profiling</b> – per-record attributes plus per-source behaviour (events / minute, distinct ports).<br>
+                            <b>2. Preprocessing</b> – duplicate removal, median imputation, log transform, cyclic time encoding, one-hot encoding, z-score standardisation.<br>
+                            <b>3. Artificial Neural Network</b> – multilayer perceptron, ReLU hidden layers, Softmax output, He initialisation.<br>
+                            <b>4. Back-propagation</b> with categorical cross-entropy, mini-batch <b>Adam</b> optimiser and L2 regularisation.<br>
+                            <b>5. Bayesian inference</b> – DAG with THREAT root and 8 evidence nodes, CPTs learned with Laplace smoothing, posterior by Bayes' theorem.<br>
+                            <b>6. Evaluation</b> – accuracy, precision, recall, F1, AUC-ROC (Mann-Whitney), confusion matrix; baselines: Logistic Regression &amp; Gaussian Naive Bayes.
+                        </div></div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card-x h-100"><div class="card-head"><i class="bi bi-stack text-primary"></i><h5>Technology stack</h5></div>
+                        <div class="card-body">
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="pill pill-blue" th:each="t : ${ {'Java 17+','Spring Boot 3','Spring MVC','Spring Security (BCrypt)','Spring Data JPA','Hibernate','H2 / MySQL','Thymeleaf','Bootstrap 5','Chart.js','OpenPDF','Maven','JUnit 5'} }" th:text="${t}"></span>
+                            </div>
+                            <hr>
+                            <div class="small text-muted">The ANN, Bayesian network, metrics and baselines are implemented from scratch in pure Java
+                                (package <code>com.cyberthreat.ml</code>) – no external ML library is required.</div>
+                            <div class="small text-muted mt-2">REST API: <code>POST /api/predict</code>, <code>GET /api/stats</code> (HTTP Basic auth).</div>
+                        </div></div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

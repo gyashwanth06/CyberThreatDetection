@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Threat Detection')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('detect')}"></aside>
+    <main class="main">
+        <header th:replace="~{fragments/layout :: topbar('Threat Detection', 'Modules 3 & 4 · ANN prediction, Bayesian threat scoring and alert generation')}"></header>
+        <div class="content">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+            <div class="row g-3">
+                <div class="col-lg-5">
+                    <div class="card-x">
+                        <div class="card-head"><i class="bi bi-radar text-primary"></i><h5>Run detection on a log file</h5></div>
+                        <div class="card-body">
+                            <div th:if="${activeModel == null}" class="alert alert-warning flash">No trained model. <a th:href="@{/model}">Train the ANN first.</a></div>
+                            <form th:action="@{/detect/run}" method="post" data-busy="Analysing events...">
+                                <label class="form-label">Log file</label>
+                                <select name="fileId" class="form-select mb-3" required>
+                                    <option th:each="f : ${files}" th:value="${f.id}" th:selected="${f.id == selectedFile}"
+                                            th:text="${f.originalName} + '  ·  ' + ${f.validRecords} + ' valid records'"></option>
+                                </select>
+                                <div class="p-3 rounded-3 mb-3 small" style="background:#f8fafc">
+                                    <div class="fw-semibold mb-1"><i class="bi bi-cpu me-1 text-primary"></i>Active model:
+                                        <span th:text="${activeModel?.name} ?: 'none'"></span></div>
+                                    <div class="text-muted" th:if="${activeModel != null}" th:text="${activeModel.architecture}"></div>
+                                </div>
+                                <button type="submit" class="btn btn-gradient w-100 py-2" th:disabled="${#lists.isEmpty(files) or activeModel == null}">
+                                    <i class="bi bi-play-fill me-1"></i>Analyse Events</button>
+                            </form>
+                            <div class="empty py-3" th:if="${#lists.isEmpty(files)}">No files yet. <a th:href="@{/logs/upload}">Upload a log</a></div>
+                        </div>
+                    </div>
+                    <div class="card-x mt-3">
+                        <div class="card-body small">
+                            <div class="section-title mb-2">Severity rules</div>
+                            <div class="d-flex align-items-center gap-2 mb-2"><span class="sev sev-HIGH">HIGH</span> threat score ≥ 85 → alert</div>
+                            <div class="d-flex align-items-center gap-2 mb-2"><span class="sev sev-MEDIUM">MEDIUM</span> threat score 65 – 85 → alert</div>
+                            <div class="d-flex align-items-center gap-2 mb-2"><span class="sev sev-LOW">LOW</span> threat score &lt; 65 → logged</div>
+                            <div class="d-flex align-items-center gap-2"><span class="sev sev-NONE">NONE</span> posterior &lt; 50% → normal</div>
+                            <div class="text-muted mt-2">Threat score = Bayesian posterior × (0.75 + 0.25 × attack impact).</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-7">
+                    <div class="card-x">
+                        <div class="card-head"><i class="bi bi-clock-history text-primary"></i><h5>Detection history</h5></div>
+                        <div class="table-responsive">
+                            <table class="table table-x">
+                                <thead><tr><th>#</th><th>File</th><th>Events</th><th>Malicious</th><th>Alerts</th><th>Model</th><th>Date</th><th></th></tr></thead>
+                                <tbody>
+                                <tr th:each="r : ${runs}">
+                                    <td class="text-muted" th:text="${r.id}"></td>
+                                    <td class="fw-semibold" th:text="${r.fileName}"></td>
+                                    <td th:text="${r.totalEvents}"></td>
+                                    <td><span class="pill pill-red" th:text="${r.maliciousCount}"></span></td>
+                                    <td th:text="${r.alertsGenerated}"></td>
+                                    <td class="small" th:text="${r.modelName}"></td>
+                                    <td class="small text-muted" th:text="${#temporals.format(r.createdAt, 'dd MMM, HH:mm')}"></td>
+                                    <td class="text-nowrap"><a th:href="@{/detect/results/{id}(id=${r.id})}" class="btn btn-sm btn-primary">Results</a>
+                                        <form th:action="@{/detect/results/{id}/delete(id=${r.id})}" method="post" class="d-inline" data-confirm="Delete this analysis and its alerts?">
+                                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                            <div class="empty" th:if="${#lists.isEmpty(runs)}"><i class="bi bi-radar"></i>No analyses yet.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

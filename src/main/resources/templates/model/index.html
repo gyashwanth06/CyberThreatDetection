@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('ANN Model')}"></head>
+<body>
+<div class="app">
+    <aside th:replace="~{fragments/layout :: sidebar('model')}"></aside>
+    <main class="main">
+        <header th:replace="~{fragments/layout :: topbar('ANN Model Training', 'Module 3 · Train the neural network on labelled event profiles')}"></header>
+        <div class="content">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+            <div class="row g-3">
+                <div class="col-xl-5">
+                    <div class="card-x">
+                        <div class="card-head"><i class="bi bi-play-circle-fill text-primary"></i><h5>Start model training</h5></div>
+                        <div class="card-body">
+                            <form th:action="@{/model/train}" method="post" data-busy="Training ANN... please wait">
+                                <label class="form-label">Training dataset</label>
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="radio" name="source" id="srcBuiltin" value="builtin" checked>
+                                    <label class="form-check-label" for="srcBuiltin">Built-in synthetic event dataset
+                                        <input type="number" name="samplesCount" value="6000" min="500" max="30000" step="500" class="form-control form-control-sm d-inline-block ms-2" style="width:100px"> events</label>
+                                </div>
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="radio" name="source" id="srcFile" value="file" th:disabled="${#lists.isEmpty(labeledFiles)}">
+                                    <label class="form-check-label" for="srcFile">My labelled log file</label>
+                                    <select name="fileId" class="form-select form-select-sm mt-2" th:disabled="${#lists.isEmpty(labeledFiles)}">
+                                        <option th:each="f : ${labeledFiles}" th:value="${f.id}" th:text="${f.originalName} + ' (' + ${f.validRecords} + ' records)'"></option>
+                                        <option th:if="${#lists.isEmpty(labeledFiles)}">No labelled files uploaded</option>
+                                    </select>
+                                </div>
+
+                                <div class="section-title mb-2 mt-4">Network architecture</div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6"><label class="form-label">Hidden layer 1 (ReLU)</label>
+                                        <input type="number" name="hidden1" class="form-control" th:value="${defaults.hidden1()}" min="4" max="256"></div>
+                                    <div class="col-6"><label class="form-label">Hidden layer 2 (ReLU)</label>
+                                        <input type="number" name="hidden2" class="form-control" th:value="${defaults.hidden2()}" min="2" max="256"></div>
+                                </div>
+                                <div class="section-title mb-2">Hyper-parameters</div>
+                                <div class="row g-2 mb-4">
+                                    <div class="col-6 col-md-3"><label class="form-label">Epochs</label>
+                                        <input type="number" name="epochs" class="form-control" th:value="${defaults.epochs()}" min="1" max="300"></div>
+                                    <div class="col-6 col-md-3"><label class="form-label">Learning rate</label>
+                                        <input type="number" name="learningRate" class="form-control" th:value="${defaults.learningRate()}" step="any" min="0.0001" max="0.5"></div>
+                                    <div class="col-6 col-md-3"><label class="form-label">Batch size</label>
+                                        <input type="number" name="batchSize" class="form-control" th:value="${defaults.batchSize()}" min="1" max="1024"></div>
+                                    <div class="col-6 col-md-3"><label class="form-label">Test split %</label>
+                                        <input type="number" name="testPercent" class="form-control" value="20" min="10" max="50"></div>
+                                </div>
+                                <button type="submit" class="btn btn-gradient w-100 py-2"><i class="bi bi-cpu me-1"></i> Train ANN Model</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-xl-7">
+                    <div class="card-x mb-3">
+                        <div class="card-head"><i class="bi bi-diagram-3-fill text-primary"></i><h5>ANN structure</h5></div>
+                        <div class="card-body">
+                            <div class="flow">
+                                <div class="step"><i class="bi bi-person-badge"></i><div class="t">Event Profile</div><div class="d">24 features</div></div>
+                                <div class="arrow"><i class="bi bi-chevron-right"></i></div>
+                                <div class="step"><i class="bi bi-box-arrow-in-right"></i><div class="t">Input Layer</div><div class="d">standardised</div></div>
+                                <div class="arrow"><i class="bi bi-chevron-right"></i></div>
+                                <div class="step"><i class="bi bi-layers"></i><div class="t">Hidden 1</div><div class="d">ReLU</div></div>
+                                <div class="arrow"><i class="bi bi-chevron-right"></i></div>
+                                <div class="step"><i class="bi bi-layers-half"></i><div class="t">Hidden 2</div><div class="d">ReLU</div></div>
+                                <div class="arrow"><i class="bi bi-chevron-right"></i></div>
+                                <div class="step"><i class="bi bi-box-arrow-right"></i><div class="t">Output</div><div class="d">Softmax · 5 classes</div></div>
+                            </div>
+                            <div class="small text-muted mt-3">
+                                Trained with <b>back-propagation</b>, <b>categorical cross-entropy</b> loss, <b>Adam</b> optimiser, mini-batches,
+                                He weight initialisation and L2 regularisation. Output classes:
+                                <span class="pill pill-green">Normal</span> <span class="pill pill-red">DoS/DDoS</span>
+                                <span class="pill" style="background:#efeafe;color:#7c3aed">Malware</span>
+                                <span class="pill" style="background:var(--warning-soft);color:var(--warning)">Phishing</span>
+                                <span class="pill" style="background:var(--amber-soft);color:var(--amber)">Suspicious/Unknown</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-x">
+                        <div class="card-head"><i class="bi bi-collection text-primary"></i><h5>Trained models</h5></div>
+                        <div class="table-responsive">
+                            <table class="table table-x">
+                                <thead><tr><th>Model</th><th>Dataset</th><th>Accuracy</th><th>F1</th><th>AUC</th><th>Trained</th><th class="text-end">Actions</th></tr></thead>
+                                <tbody>
+                                <tr th:each="m : ${models}">
+                                    <td><a th:href="@{/model/{id}(id=${m.id})}" class="fw-bold" th:text="${m.name}"></a>
+                                        <span th:if="${m.active}" class="pill pill-green ms-1">ACTIVE</span></td>
+                                    <td class="small text-muted" th:text="${m.datasetName}"></td>
+                                    <td class="fw-semibold" th:text="${#numbers.formatDecimal(m.accuracy*100,1,2)} + '%'"></td>
+                                    <td th:text="${#numbers.formatDecimal(m.f1*100,1,2)} + '%'"></td>
+                                    <td th:text="${#numbers.formatDecimal(m.auc,1,3)}"></td>
+                                    <td class="small text-muted" th:text="${#temporals.format(m.createdAt, 'dd MMM, HH:mm')}"></td>
+                                    <td class="text-end text-nowrap">
+                                        <a th:href="@{/model/{id}(id=${m.id})}" class="btn btn-sm btn-light"><i class="bi bi-graph-up"></i></a>
+                                        <form th:unless="${m.active}" th:action="@{/model/{id}/activate(id=${m.id})}" method="post" class="d-inline">
+                                            <button class="btn btn-sm btn-outline-primary">Activate</button></form>
+                                        <form th:unless="${m.active}" th:action="@{/model/{id}/delete(id=${m.id})}" method="post" class="d-inline" data-confirm="Delete this model?">
+                                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
